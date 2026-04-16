@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="gu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Toll Plaza - WhatsApp Share System</title>
+    <style>
+        :root {
+            --primary-color: #0056b3;
+            --whatsapp-color: #25d366;
+            --secondary-color: #f8f9fa;
+            --text-color: #333;
+        }
+
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            background: #e9ecef;
+            padding: 10px;
+            color: var(--text-color);
+        }
+
+        .container { 
+            max-width: 650px; 
+            background: white; 
+            margin: auto; 
+            border-radius: 12px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            overflow: hidden;
+        }
+
+        .header { 
+            background-color: var(--primary-color); 
+            color: white; 
+            padding: 15px; 
+            text-align: center; 
+        }
+        .header h2 { margin: 0; font-size: 20px; text-transform: uppercase; }
+
+        .content { padding: 15px; }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            border-left: 1px solid #ddd;
+            border-top: 1px solid #ddd;
+            margin-bottom: 20px;
+        }
+        .info-item {
+            border-right: 1px solid #ddd;
+            border-bottom: 1px solid #ddd;
+            padding: 10px;
+        }
+        .info-label { font-weight: bold; display: block; margin-bottom: 5px; color: #555; }
+        .info-input { width: 100%; border: 1px solid #eee; padding: 5px; border-radius: 4px; box-sizing: border-box; }
+
+        table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
+        th, td { border: 1px solid #ddd; padding: 10px; text-align: center; }
+        th { background-color: var(--secondary-color); font-size: 14px; }
+
+        .clickable-amt { cursor: pointer; color: var(--primary-color); text-decoration: underline; font-weight: bold; background: #f0f7ff; }
+
+        .total-row { background-color: #fff3e0; font-weight: bold; }
+        #grandTotal { color: #d32f2f; font-size: 1.2em; }
+
+        /* Buttons Style */
+        .btn-group { display: flex; flex-direction: column; gap: 8px; margin-top: 15px; }
+        .btn { padding: 12px; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; transition: 0.3s; font-size: 15px; display: flex; align-items: center; justify-content: center; gap: 10px; }
+        
+        .btn-print { background: var(--primary-color); color: white; }
+        .btn-whatsapp { background: var(--whatsapp-color); color: white; }
+        .btn-clear { background: #dc3545; color: white; font-size: 12px; margin-top: 10px; }
+
+        /* Modal */
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); justify-content: center; align-items: center; z-index: 1000; }
+        .modal-content { background: white; padding: 20px; border-radius: 8px; width: 90%; max-width: 400px; }
+        .entry-row { display: flex; gap: 5px; margin-bottom: 10px; }
+
+        @media print { .no-print { display: none; } .container { border: 1px solid #000; box-shadow: none; } }
+    </style>
+</head>
+<body>
+
+<div class="container" id="printableArea">
+    <div class="header">
+        <h2>EAGLE INFRA INDIA LTD</h2>
+        <p>Bharthana Toll Plaza - Declaration Sheet</p>
+    </div>
+
+    <div class="content">
+        <div class="info-grid">
+            <div class="info-item"><span class="info-label">TC Name:</span><input type="text" id="tc_name" class="info-input" oninput="saveHeader()"></div>
+            <div class="info-item"><span class="info-label">Booth:</span><input type="text" id="booth" class="info-input" oninput="saveHeader()"></div>
+            <div class="info-item"><span class="info-label">Login ID:</span><input type="text" id="login_id" class="info-input" oninput="saveHeader()"></div>
+            <div class="info-item"><span class="info-label">Shift:</span><input type="text" id="shift" class="info-input" oninput="saveHeader()"></div>
+        </div>
+
+        <table id="tollTable">
+            <thead>
+                <tr>
+                    <th>S.No.</th>
+                    <th>Amt@</th>
+                    <th>Qty@</th>
+                    <th>Total</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr data-id="1"><td>1</td><td class="clickable-amt" onclick="openModal(193.75, 1)">193.75</td><td class="qty">0</td><td class="row-total">0.00</td></tr>
+                <tr data-id="2"><td>2</td><td class="clickable-amt" onclick="openModal(318.75, 2)">318.75</td><td class="qty">0</td><td class="row-total">0.00</td></tr>
+                <tr data-id="3"><td>3</td><td class="clickable-amt" onclick="openModal(662.50, 3)">662.50</td><td class="qty">0</td><td class="row-total">0.00</td></tr>
+                <tr data-id="4"><td>4</td><td class="clickable-amt" onclick="openModal(725.00, 4)">725.00</td><td class="qty">0</td><td class="row-total">0.00</td></tr>
+                <tr data-id="5"><td>5</td><td class="clickable-amt" onclick="openModal(1043.75, 5)">1043.75</td><td class="qty">0</td><td class="row-total">0.00</td></tr>
+                <tr data-id="6"><td>6</td><td class="clickable-amt" onclick="openModal(1268.75, 6)">1268.75</td><td class="qty">0</td><td class="row-total">0.00</td></tr>
+            </tbody>
+        </table>
+
+        <table style="margin-top: -10px;">
+            <tr class="total-row">
+                <td colspan="3" style="text-align: right; border-right: none; padding-right: 20px;">Total Collection:</td>
+                <td id="grandTotal" style="width: 140px; border-left: none;">₹ 0.00</td>
+            </tr>
+        </table>
+
+        <div class="btn-group no-print">
+            <button class="btn btn-print" onclick="window.print()">🖨️ Print / Save PDF</button>
+            <button class="btn btn-whatsapp" onclick="shareToWhatsApp()">📲 Share to WhatsApp</button>
+            <button class="btn btn-clear" onclick="clearAllData()">🗑️ Clear Data</button>
+        </div>
+    </div>
+    
+    <div style="text-align:center; padding: 10px; font-size: 11px; color: #777; background: #f9f9f9;">
+        Created with ❤️ by <b>Gajendrasinh Ataliya</b>
+    </div>
+</div>
+
+<div id="entryModal" class="modal">
+    <div class="modal-content">
+        <h4 id="modalTitle" style="margin:0 0 10px 0;">Vehicle Entry</h4>
+        <div id="entriesContainer" style="max-height: 250px; overflow-y: auto;"></div>
+        <button class="btn btn-print" style="background:#28a745; width:100%; margin-top:10px;" onclick="addNewEntryRow()">+ Add Vehicle</button>
+        <button class="btn btn-print" style="width:100%; margin-top:10px;" onclick="saveEntries()">Save & Close</button>
+    </div>
+</div>
+
+<script>
+    let currentActiveRowId = null;
+    let vehicleData = JSON.parse(localStorage.getItem('toll_vehicle_data')) || {}; 
+
+    window.onload = function() { loadHeader(); refreshMainTable(); };
+
+    function saveHeader() {
+        const headerData = {
+            tc: document.getElementById('tc_name').value,
+            booth: document.getElementById('booth').value,
+            login: document.getElementById('login_id').value,
+            shift: document.getElementById('shift').value
+        };
+        localStorage.setItem('toll_header_info', JSON.stringify(headerData));
+    }
+
+    function loadHeader() {
+        const savedHeader = JSON.parse(localStorage.getItem('toll_header_info'));
+        if (savedHeader) {
+            document.getElementById('tc_name').value = savedHeader.tc || '';
+            document.getElementById('booth').value = savedHeader.booth || '';
+            document.getElementById('login_id').value = savedHeader.login || '';
+            document.getElementById('shift').value = savedHeader.shift || '';
+        }
+    }
+
+    function openModal(price, id) {
+        currentActiveRowId = id;
+        document.getElementById('modalTitle').innerText = "Entries for ₹" + price;
+        document.getElementById('entryModal').style.display = 'flex';
+        const container = document.getElementById('entriesContainer');
+        container.innerHTML = '';
+        if (vehicleData[id]) vehicleData[id].forEach(data => addNewEntryRow(data.no, data.time));
+        else addNewEntryRow();
+    }
+
+    function addNewEntryRow(no = '', time = '') {
+        const container = document.getElementById('entriesContainer');
+        const div = document.createElement('div');
+        div.className = 'entry-row';
+        div.innerHTML = `<input type="text" placeholder="Number" value="${no}" class="v-no" style="width:60%; padding:5px;">
+                         <input type="time" value="${time}" class="v-time" style="width:30%; padding:5px;">
+                         <button onclick="this.parentElement.remove()">❌</button>`;
+        container.appendChild(div);
+    }
+
+    function saveEntries() {
+        const rows = document.querySelectorAll('.entry-row');
+        let entries = [];
+        rows.forEach(row => {
+            let no = row.querySelector('.v-no').value;
+            let time = row.querySelector('.v-time').value;
+            if(no) entries.push({no, time});
+        });
+        vehicleData[currentActiveRowId] = entries;
+        localStorage.setItem('toll_vehicle_data', JSON.stringify(vehicleData));
+        refreshMainTable();
+        document.getElementById('entryModal').style.display = 'none';
+    }
+
+    function refreshMainTable() {
+        let rows = document.querySelectorAll("#tollTable tbody tr");
+        let grandTotal = 0;
+        rows.forEach(row => {
+            let id = row.getAttribute('data-id');
+            let amt = parseFloat(row.cells[1].innerText);
+            let count = (vehicleData[id]) ? vehicleData[id].length : 0;
+            row.querySelector('.qty').innerText = count;
+            let total = amt * count;
+            row.querySelector(".row-total").innerText = total.toFixed(2);
+            grandTotal += total;
+        });
+        document.getElementById("grandTotal").innerText = "₹ " + grandTotal.toLocaleString('en-IN', {minimumFractionDigits: 2});
+    }
+
+    function shareToWhatsApp() {
+        const tc = document.getElementById('tc_name').value || "N/A";
+        const booth = document.getElementById('booth').value || "N/A";
+        const total = document.getElementById("grandTotal").innerText;
+        
+        let message = `*Toll Declaration Report*\n`;
+        message += `TC: ${tc}\nBooth: ${booth}\n`;
+        message += `-------------------\n`;
+        
+        let rows = document.querySelectorAll("#tollTable tbody tr");
+        rows.forEach(row => {
+            let amt = row.cells[1].innerText;
+            let qty = row.querySelector('.qty').innerText;
+            if(qty > 0) message += `₹${amt} x ${qty}\n`;
+        });
+        
+        message += `-------------------\n`;
+        message += `*Grand Total: ${total}*\n`;
+        message += `Created by Gajendrasinh Ataliya`;
+
+        const encodedMsg = encodeURIComponent(message);
+        window.open(`https://wa.me/?text=${encodedMsg}`, '_blank');
+    }
+
+    function clearAllData() {
+        if(confirm("બધો ડેટા ભૂંસી નાખવો છે?")) { localStorage.clear(); location.reload(); }
+    }
+</script>
+
+</body>
+</html>
